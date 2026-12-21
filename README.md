@@ -55,3 +55,5 @@ In the spirit of open-source collaboration and in compliance with the original l
 - You are free to use, modify, and distribute this code, provided that all derivatives remain open-source under the same GPLv3 terms.
 
 A huge thank you to **Bogdan Sass** for the foundational work and the inspiration to port this to ESP-IDF!
+
+![Total Clones](https://shields.io)
