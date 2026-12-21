@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Gather GitHub Repo Stats
-        uses: jgehrcke/github-repo-stats@v1
+        uses: jgehrcke/github-repo-stats@RELEASE
         with:
           repository: ${{ github.repository }}
           ghtoken: ${{ secrets.GHRS_GITHUB_API_TOKEN }}
