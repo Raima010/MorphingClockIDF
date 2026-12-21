@@ -46,6 +46,17 @@ Precompiled `.bin` file is available in the root directory. But! Ensure your har
 
 > **Note:** To change these pins, edit `components/SmartMatrix/MatrixHardware_ESP32_V0.h` under the `ESP32_FORUM_PINOUT` section and compile your own .bin file.
 
+## 📶 Wi-Fi Setup
+
+On first boot (or if no saved network is found), the clock starts a captive configuration portal:
+
+**1. Connect to AP:** Open your phone or PC Wi-Fi settings and connect to the MorphingClock access point (Named "Clock-xxxx").
+
+**2. Open Portal:** A configuration page should open automatically; if not, navigate to http://192.168.4.1 in your browser.
+
+**3. Configure & Save:** Select your 2.4 GHz Wi-Fi network, enter your password and click Save then Reboot.
+
+
 ## 📜 License & Credits
 
 This project is an evolution of the **ESP32 HUB75 Matrix Morphing Clock** originally created by **Bogdan Sass** ([@bogd](https://github.com)). 
