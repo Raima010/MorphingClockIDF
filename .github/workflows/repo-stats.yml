@@ -22,7 +22,7 @@ jobs:
         with:
           ref: github-repo-stats
 
-            - name: Generate badge JSON
+      - name: Generate badge JSON
         working-directory: stats-repo
         run: |
           TOTAL=$(awk -F',' 'NR>1 {sum+=$2} END {print sum+0}' Raima010/MorphingClockIDF/ghrs-data/views_clones_aggregate.csv)
