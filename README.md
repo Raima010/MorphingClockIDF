@@ -44,7 +44,7 @@ Precompiled `.bin` file is available in the root directory. But! Ensure your har
 | **E** | 5 | **LAT** | 2 |
 | **OE** | 4 | **CLK** | 0 |
 
-> **Note:** To change these pins, edit `components/SmartMatrix/MatrixHardware_ESP32_V0.h` under the `ESP32_FORUM_PINOUT` section.
+> **Note:** To change these pins, edit `components/SmartMatrix/MatrixHardware_ESP32_V0.h` under the `ESP32_FORUM_PINOUT` section and compile your own .bin file.
 
 ## 📜 License & Credits
 
