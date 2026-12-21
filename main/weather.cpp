@@ -128,11 +128,13 @@ void drawNowWeather() {
     return;
   }
   
-   char buf[20];
-
-  snprintf(buf, sizeof(buf), "Now %dC %dms", currentTemp, windSpeed);
-  backgroundLayer.drawString(0, textY, WEATHER_WARM, buf);
-
+  if (NoWifi){
+   backgroundLayer.drawString(0, textY, WEATHER_WARM, "No wifi"); 
+  }else{
+    char buf[20];
+    snprintf(buf, sizeof(buf), "Now %dC %dms", currentTemp, windSpeed);
+    backgroundLayer.drawString(0, textY, WEATHER_WARM, buf);
+  }
   //const uint8_t* icon = getWeatherIconBitmap(condM);
   //drawBitmap8x8(iconX, iconY, icon, WEATHER_WARM);
 }
@@ -151,7 +153,7 @@ void updateWeatherOpenMeteo() {
   http.useHTTP10(true); 
   http.setTimeout(5000);
 
-  const char* weatherUrl = "http://api.open-meteo.com/v1/forecast?latitude=57.2645&longitude=16.4484&current_weather=true&wind_speed_unit=ms";
+  const char* weatherUrl = "http://api.open-meteo.com/v1/forecast?latitude=54.2895&longitude=23.5093&current_weather=true&wind_speed_unit=ms";
 
   // 2. Start Connection
   if (http.begin(client, weatherUrl)) { 

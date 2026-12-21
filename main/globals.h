@@ -18,6 +18,7 @@ extern bool logMessageActive;
 extern bool fadeNecessary;
 extern bool adviceValid;
 extern bool isAdviceScrolling;
+extern bool NoWifi;
 extern char use_ani;
 extern char statusMessage[128];
 extern char full_device_name[32];

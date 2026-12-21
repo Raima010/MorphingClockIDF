@@ -1,5 +1,6 @@
 #include "Arduino.h"
 #include "SmartMatrix.h"
+#include "WiFiSettings.h"
 #include "globals.h"
 #include "config.h"
 #include "clock.h"
@@ -180,7 +181,7 @@ extern "C" void app_main()
   matrix.begin();
 
   if (safety_restart == 1){
-   matrix.setBrightness(25);
+   matrix.setBrightness(0);
    safety_restart = 0; 
   } else {
   matrix.setBrightness(defaultBrightness);}
@@ -199,12 +200,12 @@ extern "C" void app_main()
   initMqtt();
   #endif
 
-  xTaskCreatePinnedToCore(wifiTask, "WiFiTask", 4096, NULL, 1, &wifiTaskHandle, 1);
+  //xTaskCreatePinnedToCore(wifiTask, "WiFiTask", 4096, NULL, 1, &wifiTaskHandle, 1);
 
     drawCenteredTwoLineText("Connecting to WiFi");
     backgroundLayer.swapBuffers();
 
-    connectToWifi(); 
+    connectToWifi();
 
     drawCenteredTwoLineText(statusMessage); //display IPadress
     backgroundLayer.swapBuffers();
@@ -403,12 +404,12 @@ void nightmode() {
     uint8_t targetBrightness;
     static uint8_t lastSetBrightness = 255;
 
-    if (timeinfo.tm_hour < 1) {
-        targetBrightness = 37;
-    } else if (timeinfo.tm_hour < 20) {
-        targetBrightness = 25;
-    } else if (timeinfo.tm_hour >= 20) {
-        targetBrightness = 255;
+    if (timeinfo.tm_hour == 23) {
+        targetBrightness = 9;//37
+    } else if (timeinfo.tm_hour < 6) {
+        targetBrightness = 0;//25
+    } else if (timeinfo.tm_hour >= 6) {
+        targetBrightness = defaultBrightness;
     } else {
         // (optional but safe)
         return; 

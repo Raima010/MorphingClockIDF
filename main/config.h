@@ -8,7 +8,7 @@
 
 // TIME
 #define NTP_REFRESH_INTERVAL_SEC 28800          // How often we refresh the time from the NTP server - 8h
-#define TIMEZONE "CET-1CEST,M3.5.0,M10.5.0/3"   //Check for your country GMT and daylight savings string
+#define TIMEZONE "CET-2CEST,M3.5.0,M10.5.0/3"   //Check for your country GMT and daylight savings string
 
 //Define MATRIX
 #define MATRIX_RAIN_MS 15000                    //Matrix rain time

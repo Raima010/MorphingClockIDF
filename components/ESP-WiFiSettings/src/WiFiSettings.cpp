@@ -239,10 +239,13 @@ void WiFiSettingsClass::portal() {
     begin();
 
     #ifdef ESP32
-        WiFi.disconnect(true, true);    // reset state so .scanNetworks() works
+        WiFi.mode(WIFI_AP_STA);
+        delay(100);
     #else
         WiFi.disconnect(true);
     #endif
+
+    
 
     Serial.println(F("Starting access point for configuration portal."));
     if (secure && password.length()) {
@@ -362,7 +365,7 @@ void WiFiSettingsClass::portal() {
         http.sendContent(F(":<br><input name=password value='"));
         if (slurp("/wifi-password").length()) http.sendContent("******");
         http.sendContent(F("'></label><hr>"));
-
+/*
         if (WiFiSettingsLanguage::multiple()) {
             http.sendContent(F("<label>")); 
             http.sendContent(_WSL_T.language); 
@@ -377,7 +380,7 @@ void WiFiSettingsClass::portal() {
             }
             http.sendContent(F("</select></label>"));
         }
-
+*/
         for (auto& p : params) {
             http.sendContent(p->html());
         }
@@ -442,15 +445,23 @@ void WiFiSettingsClass::portal() {
     http.begin();
     
     unsigned long starttime = millis(); //mano
+    bool exit_portal = false;
     
-    for (;;) {
+    while(!exit_portal) { //for (;;) {
         http.handleClient();
         dns.processNextRequest();
         if (onPortalWaitLoop) onPortalWaitLoop();
-        //esp_task_wdt_reset();
+        vTaskDelay(pdMS_TO_TICKS(1)); //delay(1);
+        if ((millis() - starttime) > 240000){//Laukia ir jei neivesta naujas ssid bando prisijungt prie seno
+            exit_portal = true;
+        }
         delay(1);
-        if ((millis() - starttime) > 240000){ESP.restart();} //Perstartuojam ESP ir bando prisijungti prie seno WIFI jei neprisijunge pries tai [ms] ir naujas neivedamas
     }
+    http.stop();
+    dns.stop();
+    WiFi.softAPdisconnect(true);
+    WiFi.mode(WIFI_OFF); 
+    delay(500);
 }
 
 bool WiFiSettingsClass::connect(bool portal, int wait_seconds) {
@@ -477,11 +488,14 @@ bool WiFiSettingsClass::connect(bool portal, int wait_seconds) {
     while (WiFi.status() != WL_CONNECTED && (wait_seconds < 0 || (millis() - starttime) < (unsigned)wait_seconds * 1000)) {
         Serial.print(".");
         delay(onWaitLoop ? onWaitLoop() : 100);
+        yield();//Mano
     }
 
     if (WiFi.status() != WL_CONNECTED) {
         Serial.println(F(" failed."));
         if (onFailure) onFailure();
+        WiFi.mode(WIFI_OFF);//nuo cia
+        delay(500);//iki cia
         if (portal) this->portal();
         return false;
     }
@@ -534,9 +548,9 @@ void WiFiSettingsClass::begin() {
 
 WiFiSettingsClass::WiFiSettingsClass() {
     #ifdef ESP32
-        hostname = F("WACS-");
+        hostname = F("Clock-");
     #else
-        hostname = F("WACS-");
+        hostname = F("Clock-");
     #endif
 
     language = "en";

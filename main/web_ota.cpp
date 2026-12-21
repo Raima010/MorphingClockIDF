@@ -7,6 +7,7 @@
 #include "web_ota.h"
 #include "clock.h"
 #include "config.h"
+#include "SPIFFS.h"
 
 
 // ===== INDEX PAGE =====
@@ -14,6 +15,10 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html>
 <body style='background:#1e1e1e; color:#e0e0e0; display:flex; flex-direction:column; justify-content:center; align-items:center; height:100vh; margin:0;'>
+<a href='javascript:void(0)' onclick='clearWiFi()' 
+   style='position:absolute; top:12px; left:16px; color:#ff5555; text-decoration:none; font-size:14px; border:1px solid #ff5555; padding:4px 8px; border-radius:4px;'>
+   Reset WiFi
+</a>
   <h2>LED Matrix Display Web</h2>
   <ul style='list-style:none; padding:0; margin-top:20px;'>
     <li><a href='/update' style='color:#ff9800; text-decoration:none; font-size:18px;'>OTA Update</a></li>
@@ -29,6 +34,15 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
 </div>
 
 <script>
+
+function clearWiFi() {
+  if(confirm("This will delete WiFi credentials and restart the clock. Are you sure?")) {
+    fetch('/clearwifi').then(() => {
+      alert("Credentials cleared. Clock is restarting...");
+      setTimeout(() => { location.reload(); }, 2000);
+    });
+  }
+}
 
 let rainActive = false;
 let clicks = 0;
@@ -133,6 +147,20 @@ function uploadFirmware() {
 
 void setupWebServer(AsyncWebServer &server)
 {
+
+    server.on("/clearwifi", HTTP_GET, [](AsyncWebServerRequest *request) {
+    Serial.println("Clearing WiFi Credentials...");
+    
+    // Only delete the WiFi files, don't format the whole SPIFFS
+    if (SPIFFS.exists("/wifi-ssid")) SPIFFS.remove("/wifi-ssid");
+    if (SPIFFS.exists("/wifi-password")) SPIFFS.remove("/wifi-password");
+    
+    request->send(200, "text/plain", "Cleared");
+    
+    delay(1000);
+    ESP.restart();
+    });
+
     server.on("/ssid", HTTP_GET, [](AsyncWebServerRequest *request)
     {
         char buf[33];
@@ -157,16 +185,15 @@ void setupWebServer(AsyncWebServer &server)
         ESP.restart();
     });
 
-server.on("/matrix", HTTP_GET, [](AsyncWebServerRequest *request) {
-  scrollingLayer.stop();  
-  currentClockMode = MODE_RAIN;
+    server.on("/matrix", HTTP_GET, [](AsyncWebServerRequest *request) {
+    scrollingLayer.stop();  
+    currentClockMode = MODE_RAIN;
     initMatrixRain(); // Initialize the rain drops
     
     // Start or restart the 15s timer
     if (rainTimer != NULL) {
         xTimerStart(rainTimer, 0);
-    }
-    
+    }   
     request->send(200, "text/plain", "Follow the white rabbit...");
 });
 

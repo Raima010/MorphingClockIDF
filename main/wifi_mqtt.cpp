@@ -12,7 +12,8 @@
 AsyncMqttClient mqttClient;
 TimerHandle_t mqttReconnectTimer;
 bool mqqt_fail_message = false;
-bool mqttIsAttemptingConnection = false;  
+bool mqttIsAttemptingConnection = false;
+bool NoWifi = false;  
 
 //==================================MQTT=======================================
 
@@ -98,7 +99,7 @@ void connectToWifi() {
           vTaskDelay(pdMS_TO_TICKS(2000));
       }
       }
-  
+
 void WiFiEvent(WiFiEvent_t event)
 {
     switch (event)
@@ -106,6 +107,7 @@ void WiFiEvent(WiFiEvent_t event)
         case ARDUINO_EVENT_WIFI_STA_GOT_IP:
         {
             IPAddress ip = WiFi.localIP();
+            NoWifi = false;
             snprintf(statusMessage, sizeof(statusMessage),
                      "%u.%u.%u.%u",
                      ip[0], ip[1], ip[2], ip[3]);
@@ -121,8 +123,10 @@ void WiFiEvent(WiFiEvent_t event)
 
         case ARDUINO_EVENT_WIFI_STA_DISCONNECTED:
         {
-            logStatusMessage("No WiFi");
-            xTaskNotifyGive(wifiTaskHandle);
+            if (NoWifi == false){
+                NoWifi = true;
+            logStatusMessage("No WiFi");}
+            //xTaskNotifyGive(wifiTaskHandle);
             break;
         }
 
@@ -130,7 +134,7 @@ void WiFiEvent(WiFiEvent_t event)
             break;
     }
 }
-
+/*
 void wifiTask(void* parameter)
 {
     for (;;)
@@ -144,5 +148,5 @@ void wifiTask(void* parameter)
         }
     }
 }
-
+*/
 //==================================END=======================================
