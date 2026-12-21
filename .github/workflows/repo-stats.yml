@@ -27,11 +27,13 @@ jobs:
       - name: Generate badge JSON
         working-directory: stats-repo
         run: |
-          TOTAL=$(awk 'NR>1 {sum+=$3} END {print sum+0}' Raima010/MorphingClockIDF/ghrs-data/views_clones_aggregate.csv)
+          TOTAL=$(awk -F',' 'NR>1 {sum+=$2} END {print sum+0}' Raima010/MorphingClockIDF/ghrs-data/views_clones_aggregate.csv)
           echo "{\"schemaVersion\":1,\"label\":\"total clones\",\"message\":\"$TOTAL\",\"color\":\"brightgreen\"}" > clones_badge.json
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@github.com"
           git add clones_badge.json
+          git commit -m "Update clones badge" || exit 0
+          git push origin github-repo-stats
           git commit -m "Update clones badge" || exit 0
           git push origin github-repo-stats
 
