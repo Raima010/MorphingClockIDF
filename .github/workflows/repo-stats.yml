@@ -1,0 +1,17 @@
+name: Track Clone Stats
+
+on:
+  schedule:
+    # Runs automatically every day at 02:00 UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch: # Allows you to run it manually anytime
+
+jobs:
+  gather-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gather GitHub Repo Stats
+        uses: jgehrcke/github-repo-stats@v1
+        with:
+          repository: ${{ github.repository }}
+          ghtoken: ${{ secrets.GHRS_GITHUB_API_TOKEN }}
