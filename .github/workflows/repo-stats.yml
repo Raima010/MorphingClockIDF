@@ -32,4 +32,3 @@ jobs:
           git add clones_badge.json
           git commit -m "Update clones badge" || exit 0
           git push origin github-repo-stats
-
