@@ -1,0 +1,184 @@
+#include "WiFiSettings.h"
+#ifdef ESP32
+    #define ESPFS SPIFFS
+    #define ESPMAC (Sprintf("%06" PRIx64, ESP.getEfuseMac() >> 24))
+    #include <SPIFFS.h>
+    #include <WiFi.h>
+    #include <WebServer.h>
+    #include <esp_task_wdt.h>
+#elif ESP8266
+    #define ESPFS LittleFS
+    #define ESPMAC (Sprintf("%06" PRIx32, ESP.getChipId()))
+    #include <LittleFS.h>
+    #include <ESP8266WiFi.h>
+    #include <ESP8266WebServer.h>
+    #define WebServer ESP8266WebServer
+    #define esp_task_wdt_reset wdt_reset
+    #define wifi_auth_mode_t uint8_t
+    #define WIFI_AUTH_OPEN ENC_TYPE_NONE
+    constexpr auto WIFI_AUTH_WPA2_ENTERPRISE = -1337;
+    #define setHostname hostname
+    #define INADDR_NONE IPAddress(0,0,0,0)
+#endif
+#include <DNSServer.h>
+#include <limits.h>
+#include <vector>
+#include <WiFiSettings_strings.h>
+
+WiFiSettingsLanguage::Texts _WSL_T;
+#define Sprintf(f, ...) ({ char* s; asprintf(&s, f, __VA_ARGS__); String r = s; free(s); r; })
+
+// Global object required by the linker
+WiFiSettingsClass WiFiSettings;
+
+namespace { 
+    String slurp(const String& fn) {
+        File f = ESPFS.open(fn, "r");
+        String r = f.readString();
+        f.close();
+        return r;
+    }
+
+    bool spurt(const String& fn, const String& content) {
+        File f = ESPFS.open(fn, "w");
+        if (!f) return false;
+        auto w = f.print(content);
+        f.close();
+        return w == content.length();
+    }
+
+    String html_entities(const String& raw) {
+        String r;
+        for (unsigned int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c < '!' || c == '"' || c == '&' || c == '\'' || c == '<' || c == '>' || c == 0x7f) {
+                r += Sprintf("&#%d;", c);
+            } else {
+                r += c;
+            }
+        }
+        return r;
+    }
+
+    struct WiFiSettingsParameter {
+        String name; String label; String value; String init;
+        long min = LONG_MIN; long max = LONG_MAX;
+        String filename() { String fn = "/"; fn += name; return fn; }
+        bool store() { return (name && name.length())? spurt(filename(), value): true; }
+        void fill() { if (name && name.length()) value = slurp(filename()); }
+        virtual void set(const String&) = 0;
+        virtual String html() = 0;
+    };
+    struct std::vector<WiFiSettingsParameter*> params;
+}
+
+WiFiSettingsClass::WiFiSettingsClass() {
+    // Leave empty or initialize basic flags if needed
+}
+
+// RESTORED BEGIN: Required to start SPIFFS/LittleFS
+void WiFiSettingsClass::begin() {
+    static bool done = false;
+    if (done) return;
+    done = true;
+    #ifdef ESP32
+        ESPFS.begin(true);
+    #else
+        ESPFS.begin();
+    #endif
+}
+
+// Stubs to keep compatibility
+String WiFiSettingsClass::string(const String& n, const String& i, const String& l) { return i; }
+long WiFiSettingsClass::integer(const String& n, long i, const String& l) { return i; }
+bool WiFiSettingsClass::checkbox(const String& n, bool i, const String& l) { return i; }
+void WiFiSettingsClass::heading(const String& c, bool e) {}
+void WiFiSettingsClass::info(const String& c, bool e) {}
+void WiFiSettingsClass::warning(const String& c, bool e) {}
+
+void WiFiSettingsClass::portal() {
+    WebServer http(80);
+    DNSServer dns;
+    int num_networks = -1;
+    begin();
+
+    WiFi.disconnect(true, true);
+    WiFi.mode(WIFI_OFF);
+    delay(200);
+    WiFi.mode(WIFI_AP_STA);
+
+    String ssid = hostname != "" ? hostname : "CLOCK-" + ESPMAC;
+    WiFi.softAP(ssid.c_str());
+    dns.start(53, "*", WiFi.softAPIP());
+    
+    http.on("/", HTTP_GET, [this, &http, &num_networks, ssid]() {
+        if (num_networks < 0) num_networks = WiFi.scanNetworks();
+        String current = slurp("/wifi-ssid");
+
+        http.setContentLength(CONTENT_LENGTH_UNKNOWN);
+        http.send(200, "text/html");
+        http.sendContent(F("<!DOCTYPE html><meta charset=UTF-8><title>Clock Setup</title><meta name=viewport content='width=device-width,initial-scale=1'><style>*{box-sizing:border-box} html{background:#222;font:12pt sans-serif} body{background:#eee;max-width:25em;padding:1em;margin:1em auto;border-radius:1em} input,select{display:block;width:100%;padding:10px;margin:10px 0} input[type=submit]{background:#07c;color:#fff;border:0;cursor:pointer}</style>"));
+        http.sendContent("<h1>" + ssid + "</h1><form method=post><label>WiFi SSID:<select name=ssid>");
+
+        for (int i = 0; i < num_networks; i++) {
+            String s = WiFi.SSID(i);
+            http.sendContent("<option value='" + html_entities(s) + "'" + (s == current ? " selected" : "") + ">" + html_entities(s) + "</option>");
+        }
+        http.sendContent(F("</select></label><label>Password:<input name=password type=password></label><input type=submit value='Save & Connect'></form>"));
+    });
+
+    http.on("/", HTTP_POST, [this, &http]() {
+        spurt("/wifi-ssid", http.arg("ssid"));
+        spurt("/wifi-password", http.arg("password"));
+        http.send(200, "text/plain", "Saved. Restarting...");
+        delay(1000);
+        ESP.restart();
+    });
+
+    http.onNotFound([&http]() { http.send(204, "text/plain", ""); });
+    http.begin();
+
+    unsigned long start = millis();
+    bool exit_portal = false;
+
+    while(!exit_portal) { // 5 Minute Portal Timeout
+        dns.processNextRequest();
+        http.handleClient();
+        yield();
+    
+        if ((millis() - start) > 120000){//Laukia ir jei neivesta naujas ssid bando prisijungt prie seno
+            exit_portal = true;
+        }
+        delay(1);
+    }
+    http.stop();
+    dns.stop();
+    WiFi.softAPdisconnect(true);
+    WiFi.mode(WIFI_OFF); 
+    delay(500);
+}
+
+bool WiFiSettingsClass::connect(bool portal, int wait_seconds) {
+    begin();
+    String ssid = slurp("/wifi-ssid");
+    String pw = slurp("/wifi-password");
+
+    if (ssid == "") { if(portal) this->portal(); return false; }
+
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(ssid.c_str(), pw.c_str());
+
+    unsigned long start = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - start < (unsigned)wait_seconds * 1000) { // Connection Timeout set in Wifisettings.connect
+        delay(500);
+        yield();
+    }
+
+    if (WiFi.status() != WL_CONNECTED) {
+        WiFi.mode(WIFI_OFF);//nuo cia
+        delay(500);//iki cia
+        if (portal) this->portal();
+        return false;
+    }
+    return true;
+}
