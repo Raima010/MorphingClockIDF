@@ -24,7 +24,7 @@ jobs:
 
       - name: Generate badge JSON
         run: |
-          TOTAL=$(awk -F',' 'NR>1 {sum+=$4} END {print sum+0}' Raima010/MorphingClockIDF/ghrs-data/views_clones_aggregate.csv)
+          TOTAL=$(awk -F'\t' 'NR>1 {sum+=$2} END {print sum+0}' Raima010/MorphingClockIDF/ghrs-data/views_clones_aggregate.csv)
           cat <<EOF > clones_badge.json
           {
             "schemaVersion": 1,
