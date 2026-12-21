@@ -22,8 +22,10 @@ jobs:
         with:
           ref: github-repo-stats
           token: ${{ secrets.GHRS_GITHUB_API_TOKEN }}
+          path: stats-repo
 
       - name: Generate badge JSON
+        working-directory: stats-repo
         run: |
           TOTAL=$(awk -F'\t' 'NR>1 {sum+=$2} END {print sum+0}' Raima010/MorphingClockIDF/ghrs-data/views_clones_aggregate.csv)
           echo "{\"schemaVersion\":1,\"label\":\"total clones\",\"message\":\"$TOTAL\",\"color\":\"brightgreen\"}" > clones_badge.json
