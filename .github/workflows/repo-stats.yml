@@ -28,7 +28,7 @@ jobs:
           cat <<EOF > clones_badge.json
           {
             "schemaVersion": 1,
-            "label": "total clones",
+            "label": "Thanks",
             "message": "$TOTAL",
             "color": "brightgreen"
           }
