@@ -56,4 +56,4 @@ In the spirit of open-source collaboration and in compliance with the original l
 
 A huge thank you to **Bogdan Sass** for the foundational work and the inspiration to port this to ESP-IDF!
 
-![Thanks](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com//Raima010/MorphingClockIDF/github-repo-stats/clones_badge.json )
+![Clones](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com//Raima010/MorphingClockIDF/github-repo-stats/clones_badge.json )
